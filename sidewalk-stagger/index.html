@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Sidewalk stagger</title>
+<meta name="claude:search" content="A comic arcade dodging game in realistic 3D. You steer a drunk man, either one with a big afro, leather vest and white dancing shoes or one in a pink sequin suit, tutu, propeller cap and dog slippers, down a city sidewalk covered in dog poop at sunrise, swigging from a bottle in a paper bag. Each drink makes the steering slower, blurrier and sometimes reversed. Third-person view with keyboard and touch controls. Similar to an endless runner or a balance game.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@500;600&display=swap" rel="stylesheet">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
+<style>
+:root{--ink:#f6ecdd;--dim:#c9b9a6;--glass:#17100dd9;--red:#c8321f}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:#2a1a14;color:var(--ink);color-scheme:dark;font:500 16px/1.45 Barlow,system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+h1,button,#say,#score,#state{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700}
+#hud{position:fixed;inset:12px 16px auto;max-width:760px;margin:auto;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 14px;align-items:center;background:var(--glass);border-radius:10px;padding:8px 12px}
+#shoes{display:flex;gap:4px}#shoes svg{width:32px;height:22px}
+#state{font-size:22px;line-height:1.1;text-align:center}#state.odd{color:#ffb39f}
+#score{font-size:22px;line-height:1.1;font-variant-numeric:tabular-nums;min-width:4ch;text-align:right}
+.meters{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr auto;gap:16px;align-items:center}
+.meter{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:center;font-size:14px}
+.bar{height:6px;border-radius:3px;background:#f6ecdd33;overflow:hidden}
+.bar i{display:block;height:100%;width:100%;transform-origin:0 0;transform:scaleX(0);background:var(--ink)}
+#thirst{background:#ef5a3c}
+#say{position:fixed;inset:24% 16px auto;text-align:center;font-size:clamp(34px,7vw,58px);line-height:1;color:#fff6e8;text-shadow:0 2px 14px #1a0c06cc,0 1px 3px #1a0c06;pointer-events:none;opacity:0;transition:opacity .15s}
+#say.on{opacity:1}
+#pad{position:fixed;inset:auto 16px 16px;max-width:560px;margin:auto;display:grid;grid-template-columns:1fr 1.2fr 1fr;gap:10px}
+button{border:0;border-radius:10px;min-height:56px;font-size:22px;color:var(--ink);background:var(--glass);cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent}
+button:active,button.on{background:#4a342a}
+button:focus-visible{outline:3px solid #fff6e8;outline-offset:2px}
+#drink:disabled{color:#f6ecdd80}
+#drink.need{background:var(--red);color:#fff}
+#tools{display:flex;gap:8px}#tools button{min-height:44px;font-size:17px;padding:0 12px;background:#f6ecdd1f}
+#card{position:fixed;inset:0;display:grid;align-items:center;padding:16px max(16px,6vw);overflow:auto;touch-action:auto;background:linear-gradient(90deg,#140b08e6,#140b0899 38%,#140b0800 66%)}
+#card[hidden]{display:none}
+body.wait #card{background:#1c110c}
+body:has(#card:not([hidden])) :is(#hud,#pad,#say){visibility:hidden}
+#bag{width:min(400px,100%)}
+h1{font-size:clamp(46px,8vw,76px);line-height:.92;margin:0 0 16px;text-wrap:balance}
+#bag p{margin:0 0 12px;text-wrap:pretty;font-size:17px}
+#who{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}#who button{min-height:48px;font-size:19px;padding:0 8px;background:#f6ecdd1f}#who button[aria-pressed=true]{background:var(--ink);color:#24150f}#who button:disabled{cursor:default}
+#go{width:100%;background:var(--red);color:#fff;font-size:26px;min-height:60px;margin-top:6px}#go:active{background:#a3230f}#go:disabled{background:#4a342a;color:var(--ink);cursor:default}
+#me{width:168px;display:block;margin:0 0 12px}#me[hidden]{display:none}
+#gfx{min-height:44px;font-size:16px;padding:0 14px;margin-top:8px;background:#f6ecdd1f}#gfx:disabled{color:var(--dim)}
+#bag #cr{font-size:13px;color:var(--dim);margin:4px 0 0}
+#bag #keys{font-size:15px;color:var(--dim);margin:14px 0 0}
+@media(max-width:700px){#bag #keys{display:none}#card{align-items:end;padding:16px 16px 22px;background:linear-gradient(0deg,#140b08f7 30%,#140b08cc 52%,#140b0800 74%)}#bag{width:100%}h1{font-size:46px;margin-bottom:10px}#bag p{font-size:16px;margin-bottom:9px}}
+@media(max-width:700px),(max-height:800px){#me{width:100px;float:left;margin:0 14px 10px 0}#me:not([hidden])+h1{font-size:46px;padding-top:6px;margin-bottom:12px}#cp{clear:left}}
+@media(max-width:350px){#me{width:74px;margin-right:10px}#me:not([hidden])+h1{font-size:40px;padding-top:0}}
+@media(max-width:560px){#state{font-size:17px}#shoes svg{width:25px;height:18px}#hud{gap:6px 6px;padding:8px 10px}#score{font-size:20px}#tools{gap:6px}#tools button{padding:0 8px;font-size:14px}.meters{gap:10px}}
+@media(max-height:520px){h1{font-size:38px;margin-bottom:8px}#bag p{font-size:15px;margin-bottom:6px}#go,button{min-height:46px}#bag #cr{font-size:13px;color:var(--dim);margin:4px 0 0}
+#bag #keys{margin-top:8px}}
+</style></head><body class="wait">
+<canvas id="c" aria-label="A man walking down a sidewalk, seen from behind"></canvas>
+<div id="hud"><div id="shoes" role="img" aria-label="3 clean shoes left"></div><div id="state">Sober</div>
+<div id="tools"><button id="mute" aria-pressed="false">Sound on</button><button id="pause">Pause</button></div>
+<div class="meters"><div class="meter">Block<div class="bar"><i id="prog"></i></div></div><div class="meter">Thirst<div class="bar"><i id="thirst"></i></div></div><span id="score" aria-label="Score">0</span></div></div>
+<div id="say" role="status"></div>
+<div id="pad"><button id="left" aria-label="Steer left">Left</button><button id="drink">Drink</button><button id="right" aria-label="Steer right">Right</button></div>
+<div id="card"><div id="bag"><svg id="me" viewBox="0 0 200 200" role="img" aria-label="Cartoon portrait of the player"><defs><clipPath id="mc"><circle cx="100" cy="100" r="96"/></clipPath></defs>
+<circle cx="100" cy="100" r="96" fill="#e9a23b"/><g clip-path="url(#mc)"><path d="M100 100L250 100L249 119Z M100 100L245 139L239 157Z M100 100L230 175L219 191Z M100 100L206 206L191 219Z M100 100L175 230L158 239Z M100 100L139 245L120 249Z M100 100L100 250L81 249Z M100 100L61 245L43 239Z M100 100L25 230L9 219Z M100 100L-6 206L-19 191Z M100 100L-30 175L-39 158Z M100 100L-45 139L-49 120Z M100 100L-50 100L-49 81Z M100 100L-45 61L-39 43Z M100 100L-30 25L-19 9Z M100 100L-6 -6L9 -19Z M100 100L25 -30L42 -39Z M100 100L61 -45L80 -49Z M100 100L100 -50L119 -49Z M100 100L139 -45L157 -39Z M100 100L175 -30L191 -19Z M100 100L206 -6L219 9Z M100 100L230 25L239 42Z M100 100L245 61L249 80Z" fill="#f3b955"/>
+<path d="M172.0 78.0A9.5 9.5 0 0 1 169.9 93.3A9.5 9.5 0 0 1 163.8 107.7A9.5 9.5 0 0 1 153.9 120.4A9.5 9.5 0 0 1 140.9 130.7A9.5 9.5 0 0 1 125.5 137.8A9.5 9.5 0 0 1 108.7 141.5A9.5 9.5 0 0 1 91.3 141.5A9.5 9.5 0 0 1 74.5 137.8A9.5 9.5 0 0 1 59.1 130.7A9.5 9.5 0 0 1 46.1 120.4A9.5 9.5 0 0 1 36.2 107.7A9.5 9.5 0 0 1 30.1 93.3A9.5 9.5 0 0 1 28.0 78.0A9.5 9.5 0 0 1 30.1 62.7A9.5 9.5 0 0 1 36.2 48.3A9.5 9.5 0 0 1 46.1 35.6A9.5 9.5 0 0 1 59.1 25.3A9.5 9.5 0 0 1 74.5 18.2A9.5 9.5 0 0 1 91.3 14.5A9.5 9.5 0 0 1 108.7 14.5A9.5 9.5 0 0 1 125.5 18.2A9.5 9.5 0 0 1 140.9 25.3A9.5 9.5 0 0 1 153.9 35.6A9.5 9.5 0 0 1 163.8 48.3A9.5 9.5 0 0 1 169.9 62.7A9.5 9.5 0 0 1 172.0 78.0Z" fill="#17110f" stroke="#1d1210" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"/>
+<path d="M49 62q4 -6 8 0q-1 5 -5 3M55 47q4 -6 8 0q-1 5 -5 3M67 35q4 -6 8 0q-1 5 -5 3M82 27q4 -6 8 0q-1 5 -5 3M100 24q4 -6 8 0q-1 5 -5 3M118 27q4 -6 8 0q-1 5 -5 3M133 35q4 -6 8 0q-1 5 -5 3M145 47q4 -6 8 0q-1 5 -5 3M151 62q4 -6 8 0q-1 5 -5 3M38 53q4 -6 8 0q-1 5 -5 3M48 36q4 -6 8 0q-1 5 -5 3M64 22q4 -6 8 0q-1 5 -5 3M85 14q4 -6 8 0q-1 5 -5 3M108 13q4 -6 8 0q-1 5 -5 3M129 19q4 -6 8 0q-1 5 -5 3M147 31q4 -6 8 0q-1 5 -5 3M160 48q4 -6 8 0q-1 5 -5 3M165 67q4 -6 8 0q-1 5 -5 3" fill="none" stroke="#4a3b36" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M18 206C22 178 52 172 76 164L126 164C150 172 180 178 184 206Z" fill="#3c4044" stroke="#1d1210" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"/>
+<path d="M80 150L80 172Q101 192 122 172L122 150Z" fill="#cf9472" stroke="#1d1210" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"/>
+<path d="M76 160Q66 168 70 184L98 200L101 186Q86 180 80 164ZM126 160Q136 168 132 184L104 200L101 186Q116 180 122 164Z" fill="#54595e" stroke="#1d1210" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"/><path d="M101 187V206" stroke="#1d1210" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" stroke-dasharray="2 3"/>
+<path d="M67 96Q56 92 57 106Q58 122 68 124ZM135 96Q146 92 145 106Q144 122 134 124Z" fill="#e3a27f" stroke="#1d1210" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"/>
+<path d="M66 80C65 62 82 56 101 56C120 56 137 62 136 80L136 122C135 146 124 173 101 173C78 173 67 146 66 122Z" fill="#edb592" stroke="#1d1210" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"/>
+<path d="M66 116C70 134 80 134 88 131Q103 122 118 131C124 134 132 134 136 116L136 122C135 146 124 173 101 173C78 173 67 146 66 122Z" fill="#b98a72" opacity=".62"/>
+<path d="M83.2 131.1l-0.4 2.4M125.9 144.7l0.5 2.4M111.0 166.6l0.2 2.4M102.7 159.5l0.0 2.4M128.0 144.5l0.5 2.4M117.2 167.2l0.3 2.4M93.2 162.9l-0.2 2.4M96.9 170.4l-0.1 2.4M129.0 123.5l0.6 2.4M74.1 130.2l-0.5 2.4M110.4 134.9l0.2 2.4M107.2 168.6l0.1 2.4M114.5 170.0l0.3 2.4M130.9 149.9l0.6 2.4M116.8 129.8l0.3 2.4M125.5 150.1l0.5 2.4M85.7 161.1l-0.3 2.4M128.6 120.5l0.6 2.4M78.6 140.8l-0.4 2.4M130.4 139.2l0.6 2.4M105.4 152.7l0.1 2.4M95.9 158.3l-0.1 2.4M116.3 159.3l0.3 2.4M106.1 159.2l0.1 2.4M86.9 130.5l-0.3 2.4M123.5 131.4l0.4 2.4M77.9 142.4l-0.5 2.4M125.7 142.6l0.5 2.4M127.3 127.5l0.5 2.4M88.9 154.4l-0.2 2.4M129.5 143.3l0.6 2.4M77.6 133.6l-0.5 2.4M123.7 153.9l0.5 2.4M123.7 137.3l0.5 2.4M73.6 134.3l-0.5 2.4M96.1 171.2l-0.1 2.4M119.2 164.9l0.4 2.4M107.6 134.1l0.1 2.4M124.0 120.5l0.5 2.4M130.6 150.3l0.6 2.4M76.7 134.8l-0.5 2.4M94.6 170.6l-0.1 2.4M82.7 166.3l-0.4 2.4M99.3 161.8l-0.0 2.4M90.0 129.1l-0.2 2.4M103.6 163.7l0.1 2.4M124.9 118.4l0.5 2.4M110.5 166.3l0.2 2.4M73.2 121.8l-0.6 2.4M70.4 146.1l-0.6 2.4M90.0 154.2l-0.2 2.4M78.1 136.4l-0.5 2.4M73.2 149.1l-0.6 2.4M123.3 152.9l0.4 2.4M100.7 157.4l-0.0 2.4M95.1 156.9l-0.1 2.4M98.1 131.7l-0.1 2.4M103.7 156.9l0.1 2.4M95.5 167.3l-0.1 2.4M113.0 167.7l0.2 2.4M122.6 155.4l0.4 2.4M71.6 150.9l-0.6 2.4M70.8 123.6l-0.6 2.4M129.2 128.0l0.6 2.4M113.8 164.8l0.3 2.4M105.7 164.4l0.1 2.4M82.5 152.5l-0.4 2.4M70.2 146.0l-0.6 2.4M115.1 160.3l0.3 2.4M99.8 154.0l-0.0 2.4M130.4 126.4l0.6 2.4M131.8 147.0l0.6 2.4M96.8 158.3l-0.1 2.4M77.8 133.0l-0.5 2.4M78.7 150.8l-0.4 2.4M87.3 131.0l-0.3 2.4M85.9 157.5l-0.3 2.4M94.6 165.8l-0.1 2.4M107.3 133.0l0.1 2.4M76.7 138.2l-0.5 2.4M87.8 161.4l-0.3 2.4M98.6 164.7l-0.0 2.4M124.8 149.2l0.5 2.4M99.6 158.4l-0.0 2.4M127.4 140.4l0.5 2.4M98.6 130.9l-0.0 2.4M81.4 158.2l-0.4 2.4M127.2 131.6l0.5 2.4M78.0 132.5l-0.5 2.4M77.9 157.5l-0.5 2.4M82.9 166.4l-0.4 2.4M106.9 155.8l0.1 2.4M79.5 150.8l-0.4 2.4M84.3 155.3l-0.3 2.4M131.2 123.4l0.6 2.4M121.2 160.4l0.4 2.4M85.9 155.8l-0.3 2.4M112.4 163.1l0.2 2.4M83.7 160.2l-0.3 2.4M117.1 156.0l0.3 2.4M111.8 153.3l0.2 2.4M88.5 158.3l-0.2 2.4M128.6 120.4l0.6 2.4M101.3 131.8l0.0 2.4M104.1 161.2l0.1 2.4M90.1 165.4l-0.2 2.4M72.3 133.1l-0.6 2.4M71.4 124.3l-0.6 2.4M121.6 158.7l0.4 2.4M77.7 128.6l-0.5 2.4M94.8 159.6l-0.1 2.4M124.4 159.9l0.5 2.4M114.8 134.8l0.3 2.4M127.6 145.1l0.5 2.4M108.5 158.7l0.2 2.4M78.3 147.7l-0.5 2.4M105.9 171.7l0.1 2.4M130.0 125.6l0.6 2.4M122.6 152.9l0.4 2.4M103.9 170.1l0.1 2.4M87.9 166.7l-0.3 2.4" stroke="#4e3a33" stroke-width="1.1" stroke-linecap="round" fill="none"/>
+<path d="M70 76Q74 60 101 60Q128 60 132 76Q124 64 114 68Q104 62 96 68Q82 62 70 76Z" fill="#17110f"/>
+<path d="M75 108Q85 114 94 108M110 108Q119 114 128 108" fill="none" stroke="#b9745c" stroke-width="2.4" stroke-linecap="round"/>
+<path d="M75 100Q85 91 95 101Q85 107 75 100ZM109 101Q119 91 128 100Q119 107 109 101Z" fill="#fffaf0" stroke="#1d1210" stroke-width="1.6"/>
+<circle cx="86" cy="99.6" r="4.3" fill="#66757a"/><circle cx="118.5" cy="99.6" r="4.3" fill="#66757a"/><circle cx="86" cy="99.6" r="2" fill="#17110f"/><circle cx="118.5" cy="99.6" r="2" fill="#17110f"/><circle cx="87.4" cy="98.2" r="1" fill="#fff"/><circle cx="119.9" cy="98.2" r="1" fill="#fff"/>
+<path d="M74 100Q84 89 96 101.500Q86 95.500 74 100ZM108 101.500Q120 89 129.500 100Q118 95.500 108 101.500Z" fill="#dc9f7e"/><path d="M73 100.500Q85 94.500 96.500 101.500M107.500 101.500Q119 94.500 130.500 100.500" fill="none" stroke="#1d1210" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.2"/><path d="M75 95.500Q85 89 95 95.500M109 95.500Q119 89 129 95.500" fill="none" stroke="#b9745c" stroke-width="1.6" stroke-linecap="round"/>
+<path d="M72 90Q82 81 96 87L96 91.500Q83 87.500 73 92ZM108 87Q121 81 131 90L130 92Q120 87.500 108 91.500Z" fill="#2a1c18" stroke="#1d1210" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6"/>
+<path d="M99.500 84V90M104 84V89" stroke="#c07e63" stroke-width="1.8" stroke-linecap="round"/>
+<path d="M99 97C97 108 92 114 90.500 120C89 127 96 129 98 127Q103 132 109 127C112 129 117.500 126 115.500 119C113 113 108 108 107 98" fill="#f2bd9c" stroke="none"/><path d="M98.500 101C97 110 92 114 90.500 120C89 127 96 129 98 127Q103 132 109 127C112 129 117.500 126 115.500 119" fill="none" stroke="#1d1210" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.7"/><path d="M105 101Q106 111 109 116" stroke="#fbd9c2" stroke-width="3" stroke-linecap="round" fill="none"/>
+<path d="M88 144.500Q96 138.500 103 140.500Q110 138.500 120 144.500Q112 151 104 151Q95 151 88 144.500Z" fill="#c9736a" stroke="#1d1210" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/><path d="M85.500 146Q95 143 104 144Q113 143 122.500 146" fill="none" stroke="#1d1210" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.7"/>
+</g><circle cx="100" cy="100" r="96" fill="none" stroke="#f6ecdd" stroke-width="6"/></svg><h1 id="ct">Sidewalk stagger</h1><p id="cp">Get down the block and keep your white dancing shoes white. When you get thirsty, take a swig. Wait too long and you'll chug, which is worse.</p><p id="cs">You have three clean shoes to lose. Stay off the curb. Coffee sobers you up.</p><div id="who" role="group" aria-label="Choose your character"><button id="who-afro" aria-pressed="true" disabled>Leather vest</button><button id="who-party" aria-pressed="false" disabled>Party suit</button></div><button id="go" disabled>Loading the street</button><button id="gfx" disabled>Graphics</button><p id="keys">Arrow keys or A and D to steer, Space to drink, P to pause</p><p id="cr">Walking motion from mocap.cs.cmu.edu, funded by NSF EIA-0196217</p></div></div>
+<script type="module" src="game.js"></script>
+</body></html>
